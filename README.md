@@ -1,4 +1,4 @@
-# JobFlow — Distributed Job Scheduling Platform
+# JobQ — Distributed Job Scheduling Platform
 
 A production-inspired distributed job scheduler with atomic job claiming, retry/DLQ logic, real-time dashboard, and a concurrency proof test suite.
 
