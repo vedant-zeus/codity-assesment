@@ -1,0 +1,93 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: jobflow_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobflow
+      POSTGRES_PASSWORD: jobflow_secret
+      POSTGRES_DB: jobflow
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U jobflow -d jobflow']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./packages/api
+      dockerfile: Dockerfile
+    container_name: jobflow_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://jobflow:jobflow_secret@postgres:5432/jobflow
+      PORT: 4000
+      NODE_ENV: development
+      CORS_ORIGIN: http://localhost:5173
+      JWT_ACCESS_SECRET: change_me_access_secret_min_32_chars_xxxx
+      JWT_REFRESH_SECRET: change_me_refresh_secret_min_32_chars_xxxx
+      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      WORKER_POLL_INTERVAL_MS: 500
+      WORKER_HEARTBEAT_INTERVAL_MS: 10000
+      WORKER_REAPER_INTERVAL_MS: 30000
+      WORKER_STALE_THRESHOLD_MS: 60000
+    ports:
+      - '4000:4000'
+    volumes:
+      - ./packages/api:/app
+      - /app/node_modules
+
+  worker:
+    build:
+      context: ./packages/worker
+      dockerfile: Dockerfile
+    container_name: jobflow_worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://jobflow:jobflow_secret@postgres:5432/jobflow
+      API_URL: http://api:4000
+      WORKER_POLL_INTERVAL_MS: 500
+      WORKER_HEARTBEAT_INTERVAL_MS: 10000
+      WORKER_REAPER_INTERVAL_MS: 30000
+      WORKER_STALE_THRESHOLD_MS: 60000
+      WORKER_SHUTDOWN_GRACE_MS: 15000
+      WORKER_BATCH_SIZE: 5
+      NODE_ENV: development
+    volumes:
+      - ./packages/worker:/app
+      - /app/node_modules
+
+  frontend:
+    build:
+      context: ./packages/frontend
+      dockerfile: Dockerfile
+    container_name: jobflow_frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      VITE_API_URL: http://localhost:4000
+      VITE_WS_URL: ws://localhost:4000
+    ports:
+      - '5173:5173'
+    volumes:
+      - ./packages/frontend:/app
+      - /app/node_modules
+
+volumes:
+  postgres_data:

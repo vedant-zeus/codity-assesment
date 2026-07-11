@@ -1,0 +1,21 @@
+{
+  "name": "jobflow",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/api",
+    "packages/worker",
+    "packages/frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace=packages/api\" \"npm run dev --workspace=packages/worker\" \"npm run dev --workspace=packages/frontend\"",
+    "build": "npm run build --workspace=packages/api && npm run build --workspace=packages/frontend",
+    "test": "npm run test --workspace=packages/api",
+    "db:migrate": "npm run db:migrate --workspace=packages/api",
+    "db:seed": "npm run db:seed --workspace=packages/api",
+    "db:studio": "npm run db:studio --workspace=packages/api"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
