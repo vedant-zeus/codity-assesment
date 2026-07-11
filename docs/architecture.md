@@ -1,4 +1,4 @@
-# Architecture — JobFlow
+# Architecture — JobQ
 
 ## Service Diagram
 
